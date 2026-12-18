@@ -1,0 +1,109 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "xland.gradle",
+    "module": "forge-init-injector",
+    "version": "4.0.1-alpha.4",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.9"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 8,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "forge-init-injector-4.0.1-alpha.4.jar",
+          "url": "forge-init-injector-4.0.1-alpha.4.jar",
+          "size": 99719,
+          "sha512": "cfca171117e4c5fdd84b96bac60995d8cbbece5e0da0878a1ae3043b30df001d845ef1eb1e7a9cad46183871d0f0d4519ce1b85e9c052c1e6bd760b9c852211d",
+          "sha256": "b9b76cb59b2b333f489c78044155446456df9eb90bdbe0302d32cff341a81fed",
+          "sha1": "fee6ca3e528a410fd1658d112ec2ce187d449c2e",
+          "md5": "022aaf03ec71379b6f41a5fb335002f2"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 8,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.ow2.asm",
+          "module": "asm",
+          "version": {
+            "requires": "9.8"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "forge-init-injector-4.0.1-alpha.4.jar",
+          "url": "forge-init-injector-4.0.1-alpha.4.jar",
+          "size": 99719,
+          "sha512": "cfca171117e4c5fdd84b96bac60995d8cbbece5e0da0878a1ae3043b30df001d845ef1eb1e7a9cad46183871d0f0d4519ce1b85e9c052c1e6bd760b9c852211d",
+          "sha256": "b9b76cb59b2b333f489c78044155446456df9eb90bdbe0302d32cff341a81fed",
+          "sha1": "fee6ca3e528a410fd1658d112ec2ce187d449c2e",
+          "md5": "022aaf03ec71379b6f41a5fb335002f2"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "forge-init-injector-4.0.1-alpha.4-sources.jar",
+          "url": "forge-init-injector-4.0.1-alpha.4-sources.jar",
+          "size": 20151,
+          "sha512": "1c75042cb7327f55d8d36a8b2eec5e24da01c477264ffa9743f617c99c3ec762150c872d682492db648502148904d70448953fcb236a2583eeeb46aeb5734ec6",
+          "sha256": "f609c24a01fa2216386e451899e6c8ec1c427727e58ab4645436056cc5d4ae3b",
+          "sha1": "c7f2ef97c9af0d6e14124008a45fbece617de906",
+          "md5": "9ca6a4740395975f1cc90f3f2d3856d7"
+        }
+      ]
+    }
+  ]
+}
