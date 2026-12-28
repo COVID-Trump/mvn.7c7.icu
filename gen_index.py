@@ -6,9 +6,9 @@ import sys
 import argparse
 import datetime
 import html
+import subprocess
 import urllib.parse
-from pathlib import Path
-from typing import List, Tuple
+from typing import Dict, List
 
 def format_size(size_bytes: int) -> str:
     """Convert bytes to human-readable format."""
@@ -18,7 +18,98 @@ def format_size(size_bytes: int) -> str:
         size_bytes /= 1024.0
     return f"{size_bytes:.1f} PB"
 
-def generate_index(directory: str, root_dir: str) -> None:
+def load_git_timestamps(root_dir: str) -> Dict[str, int]:
+    """
+    Return the last commit timestamp for every file and directory below
+    root_dir, keyed by its path relative to root_dir.
+
+    A fresh checkout gives every file the checkout time, so filesystem mtimes
+    do not tell when a file was actually changed in the repository. Netlify
+    performs a blobless clone that still contains the full commit history, so
+    we can recover the real last-modification times from git without fetching
+    file contents (no rename detection, which would need blobs).
+
+    The commit timestamp of the most recent commit that touched a path is
+    used. Directories get the newest timestamp of any file changed below them.
+    Returns an empty mapping if git or the repository metadata is unavailable.
+    """
+    try:
+        top = subprocess.run(
+            ['git', '-C', root_dir, 'rev-parse', '--show-toplevel'],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=True,
+        ).stdout.decode().strip()
+    except (OSError, subprocess.CalledProcessError):
+        return {}
+
+    if not top:
+        return {}
+
+    try:
+        proc = subprocess.run(
+            [
+                'git', '-C', root_dir, 'log',
+                # Paths relative to root_dir, and only history below it.
+                '--relative',
+                # Rename detection would make git fetch missing blobs.
+                '--no-renames',
+                # Avoid user configuration adding non-path output.
+                '--no-ext-diff',
+                '--no-notes',
+                '--no-show-signature',
+                '--name-only',
+                '--format=%x1e%ct',
+                '-z',
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+    except OSError:
+        return {}
+
+    if proc.returncode != 0:
+        print(
+            'Warning: git history unavailable, using filesystem mtimes: '
+            + proc.stderr.decode(errors='replace').strip(),
+            file=sys.stderr,
+        )
+        return {}
+
+    timestamps: Dict[str, int] = {}
+    commit_time = None
+    for raw in proc.stdout.split(b'\0'):
+        if not raw:
+            continue
+        if raw.startswith(b'\x1e'):
+            try:
+                commit_time = int(raw[1:])
+            except ValueError:
+                commit_time = None
+            continue
+        if commit_time is None:
+            continue
+        # git log puts a newline before the first path of each commit.
+        if raw.startswith(b'\n'):
+            raw = raw[1:]
+        if not raw:
+            continue
+
+        path = os.fsdecode(raw)
+        # git log is newest-first, so the first time a path is seen is its
+        # last modification.
+        timestamps.setdefault(path, commit_time)
+        parent = path.rsplit('/', 1)[0] if '/' in path else ''
+        while True:
+            timestamps.setdefault(parent, commit_time)
+            if not parent:
+                break
+            parent = parent.rsplit('/', 1)[0] if '/' in parent else ''
+
+    return timestamps
+
+def generate_index(directory: str, root_dir: str, git_timestamps: Dict[str, int]) -> None:
     """
     Generate index.html in the given directory if it does not exist.
     directory: absolute path of the current directory
@@ -33,6 +124,17 @@ def generate_index(directory: str, root_dir: str) -> None:
     except PermissionError:
         print(f"Warning: cannot read directory {directory}, skipped")
         return
+
+    def last_modified(path: str) -> str:
+        rel = os.path.relpath(path, root_dir)
+        rel = '' if rel == '.' else rel.replace(os.sep, '/')
+        timestamp = git_timestamps.get(rel)
+        if timestamp is None:
+            try:
+                timestamp = os.path.getmtime(path)
+            except OSError:
+                return ''
+        return datetime.datetime.fromtimestamp(timestamp).strftime('%Y-%m-%d %H:%M')
 
     dirs: List[str] = []
     files: List[str] = []
@@ -88,11 +190,7 @@ def generate_index(directory: str, root_dir: str) -> None:
     # Subdirectories
     for d in dirs:
         full = os.path.join(directory, d)
-        try:
-            mtime = os.path.getmtime(full)
-            dt = datetime.datetime.fromtimestamp(mtime).strftime('%Y-%m-%d %H:%M')
-        except OSError:
-            dt = ''
+        dt = last_modified(full)
         # Escape name for display, URL-encode for href
         safe_name = html.escape(d)
         quoted_href = urllib.parse.quote(d) + '/'
@@ -103,13 +201,10 @@ def generate_index(directory: str, root_dir: str) -> None:
     # Files
     for f in files:
         full = os.path.join(directory, f)
+        dt = last_modified(full)
         try:
-            mtime = os.path.getmtime(full)
-            dt = datetime.datetime.fromtimestamp(mtime).strftime('%Y-%m-%d %H:%M')
-            size = os.path.getsize(full)
-            size_str = format_size(size)
+            size_str = format_size(os.path.getsize(full))
         except OSError:
-            dt = ''
             size_str = ''
         safe_name = html.escape(f)
         quoted_href = urllib.parse.quote(f)
@@ -136,8 +231,9 @@ def main() -> None:
         print(f"Error: {root} is not a valid directory")
         sys.exit(1)
 
+    git_timestamps = load_git_timestamps(root)
     for dirpath, dirnames, filenames in os.walk(root):
-        generate_index(dirpath, root)
+        generate_index(dirpath, root, git_timestamps)
 
 if __name__ == '__main__':
     main()
